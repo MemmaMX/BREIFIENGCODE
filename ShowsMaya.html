@@ -92,7 +92,7 @@
       border: 1px solid rgba(50, 166, 154, 0.25);
       border-radius: 16px;
       padding: 24px 22px 22px;
-      width: 500px;
+      width: 520px;
       max-width: 100%;
       box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
     }
@@ -402,7 +402,7 @@
             <span class="drag-handle">⠿</span>
             Hora del Show
           </div>
-          <input class="box-input" id="inputHora" type="text" placeholder="Ej: 9:00 pm" autocomplete="off" />
+          <input class="box-input" id="inputHora" type="text" placeholder="Ej: 9:00 PM" autocomplete="off" />
         </div>
 
         <div class="input-box" data-key="actividades">
@@ -518,6 +518,18 @@
       });
     });
 
+    // ── PM AUTOMÁTICO EN HORA ──
+    // Al salir del campo hora, añade PM al final si no lo tiene ya
+    document.getElementById('inputHora').addEventListener('blur', function() {
+      var val = this.value.trim();
+      if (!val) return;
+      // Quitar am/pm/AM/PM existente para normalizar
+      var sinPM = val.replace(/\s*(AM|PM|am|pm)\s*$/i, '').trim();
+      if (sinPM) {
+        this.value = sinPM + ' PM';
+      }
+    });
+
     // ── HELPERS ──
     function toTitleCase(str) {
       var minusculas = ['de','del','la','el','los','las','un','una','y','en','a','con','por','para'];
@@ -616,6 +628,7 @@
     });
 
     // ── TEMPLATES ──
+    // NOTA: en ES y EN el departamento es siempre "Guest Service" (sin 's' final en ES, sin 's' en EN)
     var templates = {
       es: function(nombre, show, lugar, hora, actividades, showUpper, lugarUp) {
         return "Estimado Hu\u00e9sped,\n\n" +
@@ -680,11 +693,19 @@
       var nombre      = nombreSeleccionado || '[nombre del concierge]';
       var showRaw     = document.getElementById('inputShow').value.trim()        || '[nombre del show]';
       var lugarRaw    = document.getElementById('inputLugar').value.trim()       || '[lugar]';
-      var hora        = document.getElementById('inputHora').value.trim()        || '[hora]';
+      var horaRaw     = document.getElementById('inputHora').value.trim()        || '[hora]';
       var actRaw      = document.getElementById('inputActividades').value.trim() || '[actividades]';
+
+      // Normalizar hora: asegurar que termina en PM
+      var hora = horaRaw.replace(/\s*(AM|PM|am|pm)\s*$/i, '').trim();
+      if (hora) hora = hora + ' PM';
+      else hora = horaRaw;
+
       var lugar       = conLugarLocalizado(lugarRaw, currentLang);
       var lugarUp     = lugarUpperTraducido(lugarRaw, currentLang);
       var btn         = this;
+
+      // IMPORTANTE: No se limpia ningún campo ni selección al copiar.
 
       function copiarMensaje(showTraducido, actividadesTraducidas) {
         var actividades = agregarBullets(actividadesTraducidas);
