@@ -302,8 +302,11 @@
 
     /* ── COPY BUTTON ── */
     .btn-copy-wrap {
+      position: relative;
       display: flex;
       justify-content: center;
+      padding-bottom: 10px;
+      min-height: 64px;
     }
 
     .btn-copiar {
@@ -340,6 +343,35 @@
       padding: 14px 20px;
       transform: scale(1.08) translateY(-2px);
       box-shadow: 0 0 22px rgba(0, 191, 255, 0.8), 0 0 50px rgba(0, 191, 255, 0.5), 0 12px 24px rgba(0, 191, 255, 0.35);
+    }
+
+    .btn-modo-fuego {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      padding: 8px 12px;
+      background: rgba(24, 79, 91, 0.95);
+      color: #c9ecf4;
+      border: 1px solid rgba(50, 166, 154, 0.55);
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+    }
+
+    .btn-modo-fuego:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.25);
+      border-color: rgba(50, 166, 154, 0.8);
+    }
+
+    .btn-modo-fuego.activo {
+      background: #c0392b;
+      border-color: #c0392b;
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(192, 57, 43, 0.55);
     }
   </style>
 </head>
@@ -414,11 +446,21 @@
             placeholder="Pega aquí la lista de actividades…"></textarea>
         </div>
 
+        <div class="input-box" data-key="actividades-principales" id="boxActividadesPrincipales" style="display: none;">
+          <div class="box-label">
+            <span class="drag-handle">⠿</span>
+            ACTIVIDADES PRINCIPALES
+          </div>
+          <textarea class="box-textarea" id="inputActividadesPrincipales" rows="6"
+            placeholder="Pega aquí las actividades principales…"></textarea>
+        </div>
+
       </div>
 
       <!-- Copy Button -->
       <div class="btn-copy-wrap">
         <button class="btn-copiar" id="btnCopy">COPIAR MENSAJE</button>
+        <button class="btn-modo-fuego" id="btnModoFuego">🔥 CANCELACIÓN</button>
       </div>
 
     </div>
@@ -449,6 +491,7 @@
     ];
 
     var nombreSeleccionado = '';
+    var modoFuego = false;
 
     function cargarRepresentantes() {
       try {
@@ -613,19 +656,22 @@
     }
 
     // ── LIMPIAR COMILLAS AL PEGAR ──
-    document.getElementById('inputActividades').addEventListener('paste', function(e) {
+    function limpiarComillasAlPegar(e) {
       e.preventDefault();
       var pegado = (e.clipboardData || window.clipboardData).getData('text');
       pegado = pegado.trim();
       if (pegado.charAt(0) === '"') pegado = pegado.substring(1);
       if (pegado.charAt(pegado.length - 1) === '"') pegado = pegado.substring(0, pegado.length - 1);
-      var ta = this;
+      var ta = e.target;
       var start = ta.selectionStart;
       var end = ta.selectionEnd;
       var current = ta.value;
       ta.value = current.substring(0, start) + pegado + current.substring(end);
       ta.selectionStart = ta.selectionEnd = start + pegado.length;
-    });
+    }
+
+    document.getElementById('inputActividades').addEventListener('paste', limpiarComillasAlPegar);
+    document.getElementById('inputActividadesPrincipales').addEventListener('paste', limpiarComillasAlPegar);
 
     // ── TEMPLATES ──
     // NOTA: en ES y EN el departamento es siempre "Guest Service" (sin 's' final en ES, sin 's' en EN)
@@ -688,6 +734,65 @@
       }
     };
 
+    var templatesFuego = {
+      es: function(nombre, actividadesPrincipales, actividades) {
+        return "Estimado huésped,\n\n" +
+          "Reciba un cordial saludo de parte de " + nombre + " Concierge del Departamento de Guest Service.\n\n" +
+          "El motivo de nuestro mensaje es informar que debido a cambios climáticos, nuestro actividad Show de Fuego en la playa ha sido cancelado el día de hoy. Nos gustaría invitarle al teatro en donde preparamos para usted y su familia las siguientes actividades: \n\n" +
+          actividadesPrincipales + "\n\n" +
+          "Además, a lo largo de la noche se celebrarán diversas actividades exclusivas en el bar Kukulkán.\n\n" +
+          actividades + "\n\n" +
+          "Estaremos encantados de que se una a nosotros y esperamos darle la bienvenida.\n\n" +
+          "Saludos\n" +
+          "Guest Service";
+      },
+      en: function(nombre, actividadesPrincipales, actividades) {
+        return "Dear Guest,\n\n" +
+          "Please receive warm regards from " + nombre + ", Concierge of the Guest Service Department.\n\n" +
+          "We are writing to inform you that due to weather changes, our Fire Show on the beach has been cancelled today. We would like to invite you to the theater where we have prepared the following activities for you and your family:\n\n" +
+          actividadesPrincipales + "\n\n" +
+          "Throughout the evening, various exclusive activities will be held at the Kukulkán bar.\n\n" +
+          actividades + "\n\n" +
+          "We would be delighted to have you join us and look forward to welcoming you.\n\n" +
+          "Best regards,\n" +
+          "Guest Service";
+      },
+      fr: function(nombre, actividadesPrincipales, actividades) {
+        return "Cher Client,\n\n" +
+          "Veuillez recevoir les cordiales salutations de " + nombre + ", Concierge du Département Guest Service.\n\n" +
+          "Nous vous informons que, en raison de changements climatiques, notre spectacle de Feu sur la plage a été annulé aujourd'hui. Nous souhaitons vous inviter au théâtre où nous avons préparé les activités suivantes pour vous et votre famille :\n\n" +
+          actividadesPrincipales + "\n\n" +
+          "Tout au long de la soirée, diverses activités exclusives se tiendront au bar Kukulkán.\n\n" +
+          actividades + "\n\n" +
+          "Nous serions ravis de vous accueillir parmi nous et espérons vous souhaiter la bienvenue.\n\n" +
+          "Cordialement,\n" +
+          "Guest Service";
+      },
+      de: function(nombre, actividadesPrincipales, actividades) {
+        return "Lieber Gast,\n\n" +
+          "Wir übermitteln Ihnen herzliche Grüße von " + nombre + ", Concierge der Guest Service Abteilung.\n\n" +
+          "Wir möchten Sie darüber informieren, dass aufgrund von Wetteränderungen unsere Feuershow am Strand heute abgesagt wurde. Wir möchten Sie gerne ins Theater einladen, wo wir folgende Aktivitäten für Sie und Ihre Familie vorbereitet haben:\n\n" +
+          actividadesPrincipales + "\n\n" +
+          "Im Laufe des Abends finden verschiedene exklusive Aktivitäten in der Kukulkán Bar statt.\n\n" +
+          actividades + "\n\n" +
+          "Wir würden uns sehr freuen, Sie bei uns begrüßen zu dürfen.\n\n" +
+          "Mit freundlichen Grüßen,\n" +
+          "Guest Service";
+      }
+    };
+
+    function aplicarModoFuego() {
+      var box = document.getElementById('boxActividadesPrincipales');
+      var btn = document.getElementById('btnModoFuego');
+      box.style.display = modoFuego ? 'block' : 'none';
+      btn.classList.toggle('activo', modoFuego);
+    }
+
+    document.getElementById('btnModoFuego').addEventListener('click', function() {
+      modoFuego = !modoFuego;
+      aplicarModoFuego();
+    });
+
     // ── COPY BUTTON ──
     document.getElementById('btnCopy').addEventListener('click', function() {
       var nombre      = nombreSeleccionado || '[nombre del concierge]';
@@ -695,6 +800,7 @@
       var lugarRaw    = document.getElementById('inputLugar').value.trim()       || '[lugar]';
       var horaRaw     = document.getElementById('inputHora').value.trim()        || '[hora]';
       var actRaw      = document.getElementById('inputActividades').value.trim() || '[actividades]';
+      var actPrinRaw  = document.getElementById('inputActividadesPrincipales').value.trim() || '[actividades principales]';
 
       // Normalizar hora: asegurar que termina en PM
       var hora = horaRaw.replace(/\s*(AM|PM|am|pm)\s*$/i, '').trim();
@@ -724,6 +830,81 @@
           document.body.removeChild(ta);
           mostrarCopiado(btn);
         });
+      }
+
+      function copiarMensajeFuego(actividadesPrincipalesTraducidas, actividadesTraducidas) {
+        var actividadesPrincipales = agregarBullets(actividadesPrincipalesTraducidas);
+        var actividades = agregarBullets(actividadesTraducidas);
+        var msg = templatesFuego[currentLang](nombre, actividadesPrincipales, actividades);
+        navigator.clipboard.writeText(msg).then(function() {
+          mostrarCopiado(btn);
+        }).catch(function() {
+          var ta = document.createElement('textarea');
+          ta.value = msg;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.focus(); ta.select();
+          try { document.execCommand('copy'); } catch(e) {}
+          document.body.removeChild(ta);
+          mostrarCopiado(btn);
+        });
+      }
+
+      if (modoFuego) {
+        if (currentLang === 'es') {
+          copiarMensajeFuego(actPrinRaw, actRaw);
+          return;
+        }
+
+        btn.textContent = 'Traduciendo...';
+        btn.disabled = true;
+
+        var TOTAL_OPERACIONES_FUEGO = 2;
+        var resultadosFuego = { principales: null, actividades: null };
+        var completadosFuego = { principales: false, actividades: false };
+        var pendientesFuego = TOTAL_OPERACIONES_FUEGO;
+
+        function marcarCompletoFuego(type, finalValue) {
+          if (completadosFuego[type]) return;
+          resultadosFuego[type] = finalValue;
+          completadosFuego[type] = true;
+          pendientesFuego--;
+          if (pendientesFuego !== 0) return;
+          btn.disabled = false;
+          btn.textContent = 'COPIAR MENSAJE';
+          copiarMensajeFuego(
+            resultadosFuego.principales || actPrinRaw,
+            resultadosFuego.actividades || actRaw
+          );
+        }
+
+        try {
+          google.script.run
+            .withSuccessHandler(function(actividadesPrincipalesTraducidas) {
+              marcarCompletoFuego('principales', actividadesPrincipalesTraducidas || actPrinRaw);
+            })
+            .withFailureHandler(function() {
+              marcarCompletoFuego('principales', actPrinRaw);
+            })
+            .traducirActividades(actPrinRaw, currentLang);
+        } catch(e) {
+          marcarCompletoFuego('principales', actPrinRaw);
+        }
+
+        try {
+          google.script.run
+            .withSuccessHandler(function(actividadesTraducidas) {
+              marcarCompletoFuego('actividades', actividadesTraducidas || actRaw);
+            })
+            .withFailureHandler(function() {
+              marcarCompletoFuego('actividades', actRaw);
+            })
+            .traducirActividades(actRaw, currentLang);
+        } catch(e) {
+          marcarCompletoFuego('actividades', actRaw);
+        }
+        return;
       }
 
       // Español: no necesita traducción
