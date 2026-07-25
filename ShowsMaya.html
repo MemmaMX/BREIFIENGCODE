@@ -863,6 +863,7 @@
         var resultadosFuego = { principales: null, actividades: null };
         var completadosFuego = { principales: false, actividades: false };
         var pendientesFuego = 2;
+        var fuegoCopiado = false;
 
         function marcarCompletoFuego(type, finalValue) {
           if (completadosFuego[type]) return;
@@ -870,6 +871,8 @@
           completadosFuego[type] = true;
           pendientesFuego--;
           if (pendientesFuego !== 0) return;
+          if (fuegoCopiado) return;
+          fuegoCopiado = true;
           btn.disabled = false;
           btn.textContent = 'COPIAR MENSAJE';
           copiarMensajeFuego(
