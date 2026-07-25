@@ -860,10 +860,9 @@
         btn.textContent = 'Traduciendo...';
         btn.disabled = true;
 
-        var TOTAL_OPERACIONES_FUEGO = 2;
         var resultadosFuego = { principales: null, actividades: null };
         var completadosFuego = { principales: false, actividades: false };
-        var pendientesFuego = TOTAL_OPERACIONES_FUEGO;
+        var pendientesFuego = 2;
 
         function marcarCompletoFuego(type, finalValue) {
           if (completadosFuego[type]) return;
