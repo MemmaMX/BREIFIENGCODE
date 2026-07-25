@@ -3275,8 +3275,23 @@ function abrirShowsParaiso() {
  * Abre la ventana flotante del panel Shows del teatro en Iberostar Maya.
  */
 function abrirShowsMaya() {
-  var url = "https://script.google.com/a/macros/iberostar.com/s/AKfycbzStF8n0AejxyaQcD9JPQWjmUuEqSZgcl-F5-kDa96ZFr9QUQcP5RoEq4lLG9GWSTXXyA/exec"; // placeholder — reemplazar con la URL real de la implementación
+  var url = "https://script.google.com/a/macros/iberostar.com/s/AKfycbzeLXWdnX8sD37dbpvgyMuOE4SjN8fadN_PYbPdtGPrVkSbNKJjSmyAq-U0a67gghqj9A/exec"; // placeholder — reemplazar con la URL real de la implementación
   var html = "<script>window.open('" + url + "?hotel=showsmaya','_blank','width=520,height=930');google.script.host.close();<\/script>";
   var ui = HtmlService.createHtmlOutput(html).setWidth(200).setHeight(100);
   SpreadsheetApp.getUi().showModalDialog(ui, "Abriendo Shows Maya...");
+}
+
+/**
+ * traducirTexto(texto, targetLang)
+ * Traduce cualquier texto del español al idioma destino usando LanguageApp.
+ * Usado por ShowsMaya.html para traducir el nombre del Show.
+ */
+function traducirTexto(texto, targetLang) {
+  try {
+    if (!texto || targetLang === 'es') return texto;
+    return LanguageApp.translate(texto, 'es', targetLang);
+  } catch(e) {
+    Logger.log('traducirTexto error: ' + e);
+    return texto;
+  }
 }
